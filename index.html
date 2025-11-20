@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>致最特别的你</title>
+    <style>
+        /* --- 1. 基础样式 --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background: #ebf1f5; /* 视频中的浅灰背景 */
+            font-family: "微软雅黑", sans-serif;
+            overflow: hidden; /* 防止出现滚动条 */
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* --- 2. 初始对话框样式 --- */
+        .start-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px 60px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            z-index: 100;
+            transition: all 0.5s;
+            position: absolute;
+        }
+        
+        .start-box h1 {
+            color: #ff4d6a;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .start-box p {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .tag-btn {
+            background: #f0f0f0;
+            color: #999;
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            border: none;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+            color: white;
+            border: none;
+            padding: 10px 40px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 77, 106, 0.3);
+            transition: transform 0.2s;
+            display: block;
+            margin: 20px auto 0;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* --- 3. 粒子爱心画布 --- */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none; /* 让点击穿透画布 */
+        }
+
+        /* --- 4. 漂浮祝福语样式 --- */
+        .wish-tag {
+            position: absolute;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+            z-index: 2;
+            cursor: pointer;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* 不同颜色的标签 */
+        .color-1 { background: #ff9a9e; }
+        .color-2 { background: #a18cd1; }
+        .color-3 { background: #fad0c4; }
+        .color-4 { background: #ffecd2; color: #666; }
+        .color-5 { background: #84fab0; color: #333; }
+        .color-6 { background: #8fd3f4; }
+
+        /* --- 5. 结束彩蛋弹窗 --- */
+        .end-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 999;
+            width: 300px;
+            transition: transform 0.3s;
+        }
+        
+        .end-modal.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .end-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            color: #ff4d6a;
+        }
+        
+        .end-btn {
+            margin-top: 15px;
+            background: #ff4d6a;
+            color: #fff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" loop>
+        <source src="https://music.163.com/song/media/outer/url?id=1824045033.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="start-box" id="startBox">
+        <h1>♥ Hello IDeal ♥</h1>
+        <p>再点我一下试试</p>
+        <div class="btn-group">
+            <button class="tag-btn">520</button>
+            <button class="tag-btn">1314</button>
+        </div>
+        <button class="start-btn" onclick="startShow()">开始</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="end-modal" id="endModal">
+        <div class="end-icon">♥</div>
+        <h3>恭喜你发现了彩蛋</h3>
+        <p>愿世间美好与你环环相扣</p>
+        <button class="end-btn" onclick="window.location.reload()">再看一次</button>
+    </div>
+
+    <script>
+        // --- 配置 ---
+        const wishes = [
+            "好好休息", "开心每一天", "保持微笑", "万事如意", 
+            "平安喜乐", "好运连连", "心想事成", "天天开心", 
+            "做回自己", "未来可期", "一切安好", "身体健康",
+            "暴瘦", "暴富", "无忧无虑", "美好相伴"
+        ];
+        
+        let canvas, ctx;
+        let particles = [];
+        let animationId;
+        
+        // --- 1. 启动函数 ---
+        function startShow() {
+            // 隐藏开始盒子
+            const box = document.getElementById('startBox');
+            box.style.opacity = '0';
+            box.style.transform = 'scale(0.8)';
+            setTimeout(() => box.style.display = 'none', 500);
+
+            // 播放音乐 (浏览器策略通常需要用户交互才能播放)
+            const audio = document.getElementById('bgm');
+            audio.volume = 0.5;
+            audio.play().catch(() => console.log('需交互才能播放音乐'));
+
+            // 初始化画布
+            initCanvas();
+            
+            // 开始生成爱心粒子
+            loop();
+
+            // 开始生成文字祝福
+            startWishes();
+        }
+
+        // --- 2. 爱心粒子系统 ---
+        function initCanvas() {
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // 创建粒子
+            createParticles();
+        }
+
+        function createParticles() {
+            // 简化的爱心形状生成逻辑
+            for(let i = 0; i < 150; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    size: Math.random() * 8 + 2,
+                    color: `rgba(255, ${Math.floor(Math.random()*100)}, ${Math.floor(Math.random()*100)}, 0.8)`,
+                    life: 100,
+                    targetX: 0, // 稍后计算
+                    targetY: 0
+                });
+            }
+        }
+
+        // 爱心方程 (x, y)
+        function heartFunc(t) {
+            // x = 16 sin^3 t
+            // y = 13 cos t - 5 cos 2t - 2 cos 3t - cos 4t
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            return {x, y};
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 简单的粒子扩散效果，模拟视频中的像素炸开
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                p.size *= 0.96; // 慢慢变小
+
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size); // 画正方形模拟像素
+
+                if(p.life <= 0) particles.splice(index, 1);
+            });
+
+            // 持续生成中心爱心脉动 (可选，为了简单这里只做一次爆炸)
+            if(particles.length > 0) {
+                animationId = requestAnimationFrame(loop);
+            }
+        }
+
+        // --- 3. 祝福语显示逻辑 ---
+        function startWishes() {
+            let count = 0;
+            const maxWishes = 40; // 屏幕上显示的标签数量
+            
+            const interval = setInterval(() => {
+                if (count >= maxWishes) {
+                    clearInterval(interval);
+                    setTimeout(showEndModal, 2000); // 结束后显示彩蛋
+                    return;
+                }
+                
+                createWishTag(wishes[count % wishes.length]);
+                count++;
+            }, 150); // 每150毫秒出一个
+        }
+
+        function createWishTag(text) {
+            const tag = document.createElement('div');
+            tag.className = `wish-tag color-${Math.floor(Math.random() * 6) + 1}`;
+            tag.innerText = text;
+            
+            // 随机位置
+            // 避开中心区域以免挡住爱心太早
+            const x = Math.random() * (window.innerWidth - 100);
+            const y = Math.random() * (window.innerHeight - 50);
+            
+            tag.style.left = x + 'px';
+            tag.style.top = y + 'px';
+            
+            document.body.appendChild(tag);
+        }
+
+        // --- 4. 结束 ---
+        function showEndModal() {
+            document.getElementById('endModal').classList.add('show');
+        }
+
+        // 窗口大小改变时重置画布
+        window.onresize = function() {
+            if(canvas) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        }
+    </script>
+</body>
+</html>
